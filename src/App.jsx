@@ -44,25 +44,33 @@ export default function App() {
     let effectScore = 0;
     EFFECTIVENESS_QUESTIONS.forEach(q => { effectScore += answers[q.id] || 0; });
 
+    // Tally by dimension
+    const dimensionScores = {};
+    const dimensionMax = {};
+    ALL_QUESTIONS.forEach(q => {
+      if (!dimensionScores[q.dimension]) {
+        dimensionScores[q.dimension] = 0;
+        dimensionMax[q.dimension] = 0;
+      }
+      dimensionScores[q.dimension] += answers[q.id] || 0;
+      dimensionMax[q.dimension] += 5; // max 5 per question
+    });
+
     let category = '';
     let description = '';
-    let actionItem = '';
 
     if (coreScore >= 101) {
-      category = 'High EI';
+      category = 'High EI (101-125)';
       description = 'You demonstrate exceptional emotional intelligence capability. Highly capable of handling complex interpersonal dynamics, managing stressful reactions gracefully, and inspiring others.';
-      actionItem = 'Recommended for leadership roles or tasks requiring high-stakes diplomacy and negotiation.';
     } else if (coreScore >= 76) {
-      category = 'Moderate EI';
+      category = 'Moderate EI (76-100)';
       description = 'You possess functional emotional intelligence. You manage relationships well generally but may struggle in highly emotionally charged situations or have specific blind spots.';
-      actionItem = 'Target specific dimensions (like empathy or self-regulation) to elevate your capability to the next level of leadership.';
     } else {
-      category = 'Low EI';
+      category = 'Low EI (25-75)';
       description = 'You frequently struggle with emotional regulation, recognizing others feelings, or interpersonal communication.';
-      actionItem = 'Focus on foundational EI training, mindfulness exercises, and building necessary workplace relationship skills.';
     }
 
-    return { coreScore, effectScore, category, description, actionItem };
+    return { coreScore, effectScore, category, description, dimensionScores, dimensionMax };
   };
 
   return (
@@ -200,10 +208,10 @@ function ResultsView({ getResults, onReset }) {
 
       <div className="score-circle" style={{ '--percentage': `${percentage}%` }}>
         <div className="score-value">{result.coreScore}</div>
-        <div className="score-label">/ 125 Score</div>
+        <div className="score-label">/ 125 Core EI Score</div>
       </div>
 
-      <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
+      <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         <h3 style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }} className="text-gradient">
           {result.category}
         </h3>
@@ -212,18 +220,47 @@ function ResultsView({ getResults, onReset }) {
         </p>
       </div>
 
+      <div className="results-card" style={{ marginBottom: '1.5rem' }}>
+        <h4>Dimension Breakdown</h4>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: '1rem', marginTop: '1rem' }}>
+          {Object.entries(result.dimensionScores).map(([dim, score]) => (
+            <div key={dim} style={{ background: 'rgba(0,0,0,0.02)', padding: '1rem', borderRadius: '12px', border: '1px solid var(--glass-border)'}}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', minHeight: '32px' }}>{dim}</div>
+              <div style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-main)', marginTop: '0.5rem' }}>
+                {score} <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)', fontWeight: 500 }}>/ {result.dimensionMax[dim]}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
       <div className="results-grid">
         <div className="results-card">
-          <h4>HR & Placement Action</h4>
-          <p>{result.actionItem}</p>
-        </div>
-        <div className="results-card">
-          <h4>Workplace Effectiveness</h4>
+          <h4>Scoring Method</h4>
+          <p style={{marginBottom: '0.75rem'}}><strong>Core EI Score:</strong> Focuses on the foundation (Questions 1-25) measuring pure capabilities with a max of 125 points.</p>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: '0.5rem', marginBottom: '0.5rem' }}>
-            <span style={{ fontSize: '2rem', fontWeight: 800, color: '#ec4899' }}>{result.effectScore}</span>
-            <span style={{ color: 'var(--text-muted)', marginBottom: '5px' }}>/ 50 Score</span>
+             <span style={{ fontSize: '1.5rem', fontWeight: 800, color: '#ec4899' }}>{result.effectScore}</span>
+             <span style={{ color: 'var(--text-muted)', marginBottom: '3px' }}>/ 50 Effectiveness Score</span>
           </div>
-          <p>This score evaluates how your base EI translates into specific outcomes like Teamwork and Conflict Resolution.</p>
+          <p>Evaluates how base EI translates to outcomes like Leadership and Conflict Resolution.</p>
+        </div>
+        
+        <div className="results-card">
+          <h4>Interpretation & Practical Application</h4>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div>
+               <strong style={{color: 'var(--text-main)'}}>HR Decisions:</strong>
+               <p style={{fontSize: '0.9rem'}}>Scores inform hiring for cultural fit, deliberate team balancing (adding empathy to rigid teams), and identifying core management potential.</p>
+            </div>
+            <div>
+               <strong style={{color: 'var(--text-main)'}}>Training & Development:</strong>
+               <p style={{fontSize: '0.9rem'}}>Helps identify specific dimensions to target with precise coaching (e.g. negotiation simulations for low Conflict Resolution) instead of generic training.</p>
+            </div>
+            <div>
+               <strong style={{color: 'var(--text-main)'}}>Self-Improvement:</strong>
+               <p style={{fontSize: '0.9rem'}}>Provides an objective baseline to recognize blind spots, set actionable habits, and create targeted personal development plans.</p>
+            </div>
+          </div>
         </div>
       </div>
 
